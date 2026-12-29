@@ -23,6 +23,10 @@ SINAIS_DIR = ROOT / "dados" / "sinais_eda_cvx"
 CFG_DIR = ROOT / "dados" / "configuracoes"
 MODELS_DIR = ROOT / "modelos_treinados" / "ternarios_todos_blocos"
 
+# Presets correspondentes aos experimentos dos Capítulos 2 e 3.5 da dissertação:
+# - *_geral : RNA seleciona o subdicionário em todas as iterações (Figura 51)
+# - *_gabor : usa RNA até AppRatio <= limiar e chaveia para Gabor (Figura 52)
+# - aleatorio : baseline com escolha aleatória entre Gabor(4), Bateman(6) e Sigmoide(7)
 MODOS = {
     "mp_padrao": {
         "flag_ml": 0,
@@ -138,6 +142,7 @@ MODOS = {
 
 
 def main():
+    """Interpreta os argumentos CLI e executa `decompEDA` para cada sinal solicitado."""
     parser = argparse.ArgumentParser(
         description="Executa experimentos da dissertação em lote."
     )

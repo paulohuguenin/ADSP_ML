@@ -1,12 +1,10 @@
-"""Subdicionários paramétricos para decomposição atômica de sinais de EDA.
+"""Subdicionários paramétricos para decomposição atômica de sinais de EDA (Capítulo 2).
 
-Subdicionários suportados (códigos `dicType`):
-- 3: Impulso
-- 4: Gabor (Gaussiana não modulada)
-- 5: Triangular
-- 6: Bateman (bi-exponencial)
-- 7: Sigmoide-Exponencial
-- 8: Chi-Quadrado
+Cada classe gera o átomo real (normalizado em norma L2) e o átomo complexo auxiliar
+usado no cálculo rápido via FFT (`fastMPKolasaModified`).
+
+Códigos `dicType` utilizados em `panelDictionary*.dat` e nos arquivos `.sba`:
+  3 = Impulso | 4 = Gabor | 5 = Triangular | 6 = Bateman | 7 = Sigmoide-Exponencial | 8 = Chi-Quadrado
 """
 
 import math
@@ -15,6 +13,7 @@ from scipy.stats import chi2
 
 
 def _default_approx_ratio(signalSize):
+    """Retorna a taxa de aproximação de referência por tamanho de bloco (64 a 4096)."""
     lambda_med_ger = [0.3, 0.22, 0.18, 0.13, 0.12, 0.09, 0.065]
     mapping = {
         64: lambda_med_ger[0],
@@ -29,6 +28,7 @@ def _default_approx_ratio(signalSize):
 
 
 def _adjust_phase_and_sign(chosenParm):
+    """Normaliza a fase para [0, 2*pi) e garante coeficiente positivo (invertendo fase em +pi se negativo)."""
     if int(1e10 * chosenParm.phase) == 0:
         chosenParm.phase = 0.0
     if chosenParm.phase >= (2 * math.pi):
@@ -70,7 +70,7 @@ class Dictionary:
 
 
 class BateDic:
-    """Subdicionário de Bateman (dicType = 6)."""
+    """Subdicionário de Bateman (dicType = 6): g(n) = K * (exp(-rho*(n-u)) - exp(-eta*(n-u)))."""
 
     def __init__(self):
         self.rho = 0
@@ -204,7 +204,7 @@ class BateDic:
 
 
 class GabDic:
-    """Subdicionário de Gabor (dicType = 4)."""
+    """Subdicionário de Gabor (dicType = 4): g(n) = K * 2^(1/4) * exp(-pi * ((n-u)/s)^2)."""
 
     def __init__(self):
         self.s = 0
@@ -304,7 +304,7 @@ class GabDic:
 
 
 class TriangDic:
-    """Subdicionário Triangular (dicType = 5)."""
+    """Subdicionário Triangular (dicType = 5): pulso triangular assimétrico (legado)."""
 
     def __init__(self):
         self.s = 0
@@ -475,7 +475,7 @@ class TriangDic:
 
 
 class SigmoDic:
-    """Subdicionário de Sigmoide-Exponencial (dicType = 7)."""
+    """Subdicionário Sigmoide-Exponencial (dicType = 7): g(n) = K * exp(-rho*(n-u)) / (1 + (eta*(n-u))^-2)^2."""
 
     def __init__(self):
         self.s = 0
@@ -570,7 +570,7 @@ class SigmoDic:
 
 
 class ChiDic:
-    """Subdicionário de Chi-Quadrado (dicType = 8)."""
+    """Subdicionário Chi-Quadrado (dicType = 8): PDF qui-quadrado com grau de liberdade `eta` e escala `1/rho`."""
 
     def __init__(self):
         self.rho = 0

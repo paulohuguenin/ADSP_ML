@@ -75,7 +75,14 @@ def meanfilt(x, k):
 
 
 def DANNO(residue, dicSize, scaler, net):
-    """Seleciona o subdicionário (4=Gabor, 6=Bateman, 7=Sigmoide) via RNA treinada."""
+    """Seleciona o subdicionário ideal via RNA (Seção 3.2–3.5).
+
+    Etapas aplicadas ao resíduo corrente (comprimento N = dicSize):
+      1. Filtro de média móvel (k = 5) para suavização anti-aliasing.
+      2. Decimação por fator 2 (N = 128 -> 64 entradas da MLP).
+      3. Normalização em norma L2 e padronização Z-score (`scaler`).
+      4. Inferência na rede neural (`net`) -> mapeia classe {0, 1, 2} para dicType {4, 6, 7}.
+    """
     chosenDic = 0
     chosenNet = 1
 
@@ -83,7 +90,7 @@ def DANNO(residue, dicSize, scaler, net):
     res_deci = np.array([rnorm_filt[2 * x] for x in range(math.ceil(dicSize / 2))])
     norm_deci = np.linalg.norm(res_deci)
     if norm_deci == 0:
-        return 4, chosenNet
+        return 4, chosenNet  # Fallback para Gabor caso o resíduo seja nulo
 
     res = np.array([res_deci / norm_deci])
     res = scaler.transform(res)
@@ -116,7 +123,12 @@ def matchingPursuit(
     flagOMP,
     Fs,
 ):
-    """Busca o átomo mais correlacionado com o resíduo no dicionário (ou subdicionário)."""
+    """Busca o átomo de maior módulo de produto interno com `residue` (Seção 2.2).
+
+    Se `chosenDic == 0`, percorre todos os subdicionários do arquivo de dicionário;
+    caso contrário, restringe a busca apenas ao subdicionário indicado (ex.: pela RNA).
+    O melhor átomo encontrado é gravado in-place em `chosenParm`.
+    """
     chosenTau = 0
     chosenOptPhase = 0.0
     maxInnerProd = 0.0
@@ -485,12 +497,17 @@ def fastMPKolasaModified(
     fileName,
     s,
 ):
-    """Cálculo rápido de produtos internos por FFT (Kolasa modificado / Tcheou)."""
+    """Calcula projeções para todos os deslocamentos `tau` em O(N log N) via FFT (Seção 2.2.1).
+
+    Usa zero-padding para comprimento 2N de modo que o produto no domínio da frequência
+    equivalha à correlação linear entre o resíduo e a forma de onda protótipo invertida.
+    """
     w1 = np.zeros(2 * N, dtype="complex")
     w2 = np.zeros(2 * N, dtype="complex")
     z1 = np.zeros(2 * N, dtype="complex")
     z2 = np.zeros(2 * N, dtype="complex")
 
+    # Reversão temporal da janela (w1) e de seu quadrado (w2) para correlação via convolução
     if len(realAtomWin) == len(complexAtomXi):
         rev = realAtomWin[::-1]
         w1[:N] = rev
@@ -504,6 +521,7 @@ def fastMPKolasaModified(
         z1[:N] = residue + 1j * (complexAtomXi.imag * residue)
         z2[:N] = complexAtom2Xi
 
+    # Convoluções lineares via FFT: <x,P>, <x,Q> em conv_zw1 e normas <P,P>, <Q,Q>, <P,Q> em conv_zw2
     conv_zw1 = np.fft.ifft(np.fft.fft(w1) * np.fft.fft(z1))
     conv_zw2 = np.fft.ifft(np.fft.fft(w2) * np.fft.fft(z2))
 
@@ -561,6 +579,7 @@ def fastMPKolasaModified(
 def computeOptimumPhase(
     residue, opt_phase, innerProd, signalSize, xi, complexAtom, fileName, s, tau, N
 ):
+    """Calcula a fase ótima e o produto interno no modo MP Clássico (`MPType == 1`)."""
     innerProdReal = float(np.dot(residue[:signalSize], complexAtom[:signalSize].real))
     innerProdImag = float(np.dot(residue[:signalSize], complexAtom[:signalSize].imag))
     innerProdRealImag = float(
@@ -594,6 +613,7 @@ def computeOptimumPhase(
 
 
 def setParameters(parm, dicType, innerProd, s, xi, optPhase, tau, a, b, eta):
+    """Preenche o objeto `Atom` com os parâmetros do melhor átomo encontrado na iteração."""
     if dicType == 3:
         parm.setAtom(
             rho=0, xi=xi, phase=optPhase, u=tau, a=a, b=b, eta=eta,
@@ -609,6 +629,7 @@ def setParameters(parm, dicType, innerProd, s, xi, optPhase, tau, a, b, eta):
 
 
 def adjustParameters(residue, parm):
+    """Ajusta fase para [0, 2*pi) e garante coeficiente `innerProd >= 0` antes de gravar no `.sba`."""
     dic_map = {
         4: Dictionary.GabDic,
         5: Dictionary.TriangDic,
@@ -626,6 +647,7 @@ def adjustParameters(residue, parm):
 
 
 def updateResidue(residue, dicSize, parm):
+    """Subtrai do resíduo atual a contribuição `innerProd * realAtom` do átomo escolhido."""
     dicType = int(parm.dicType)
     if dicType == 3:
         realAtom = np.zeros(dicSize)
@@ -696,6 +718,7 @@ def decompEDA(
     flag_ml = decompData.getFlagML() if flag_ml_override is None else int(flag_ml_override)
     nMaxStep = decompData.getMaxIter() if max_iter_override is None else int(max_iter_override)
 
+    # Carregamento tardio (lazy import) do Keras apenas quando o seletor RNA está ativo
     scaler = None
     net1 = None
     if flag_ml == 1 and not random_dic:
@@ -762,6 +785,7 @@ def decompEDA(
                 aftSupInnerP = 0.0
                 endFlag = 0
 
+                # Extração do bloco j com preenchimento por zeros (zero-padding) no último bloco
                 start_idx = j * block_hop + block_shift
                 end_idx = min(start_idx + dicSize, signalSize)
                 if start_idx < signalSize:
@@ -769,6 +793,7 @@ def decompEDA(
                     residue[: len(seg)] = seg
 
                 initBlockNorm = float(np.linalg.norm(residue))
+                # Normalização pelo sinal inteiro (convenção do formato .sba)
                 residue = residue / orig_norm
 
                 f.write("--------------------------------------------------------------\n")
@@ -823,6 +848,7 @@ def decompEDA(
                         Fs,
                     )
 
+                    # Taxa de aproximação lambda = |<r, g>| / ||r|| (Eq. 80 da dissertação)
                     res_norm_before = float(np.linalg.norm(residue))
                     cur_app_ratio = (
                         math.fabs(chosenParm.innerProd / res_norm_before)

@@ -1,23 +1,26 @@
-"""Representação de um átomo selecionado pelo algoritmo Matching Pursuit."""
+"""Estrutura de dados de um átomo selecionado pelo Matching Pursuit.
+
+Módulo importado por `Decomp.py`, `Dictionary.py` e `readSBA.py` (não é executado diretamente).
+"""
 
 
 class Atom:
-    """Armazena os parâmetros de um átomo da decomposição atômica."""
+    """Armazena os parâmetros físicos e de indexação de um átomo do dicionário."""
 
     def __init__(self):
-        self.innerProd = 0.0
-        self.s = 0.0
-        self.rho = 0.0
-        self.xi = 0.0
-        self.phase = 0.0
-        self.u = 0
-        self.a = 0
-        self.b = 0
-        self.nextAtom = 0
-        self.prevAtom = 0
-        self.origAtomIndex = 0
-        self.eta = 0.0
-        self.dicType = 0
+        self.innerProd = 0.0      # Coeficiente de projeção <resíduo, átomo>
+        self.s = 0.0              # Escala (largura temporal)
+        self.rho = 0.0            # Taxa de decaimento (1/s em Gabor; decaimento em Bateman/Sigmoide)
+        self.xi = 0.0             # Frequência angular de modulação (0 rad/amostra para EDA)
+        self.phase = 0.0          # Fase ótima em radianos (0 ou pi para átomos não modulados)
+        self.u = 0                # Deslocamento temporal (tau) em amostras
+        self.a = 0                # Início do suporte temporal do átomo
+        self.b = 0                # Fim do suporte temporal do átomo
+        self.nextAtom = 0         # Índice do átomo seguinte (compatibilidade .sba)
+        self.prevAtom = 0         # Índice do átomo anterior (compatibilidade .sba)
+        self.origAtomIndex = 0    # Índice original no dicionário
+        self.eta = 0.0            # Taxa de subida (Bateman/Sigmoide) ou grau de liberdade (Chi2)
+        self.dicType = 0          # Código do subdicionário: 3=Impulso, 4=Gabor, 5=Triang, 6=Bateman, 7=Sigmoide, 8=Chi2
 
     def __str__(self):
         return (

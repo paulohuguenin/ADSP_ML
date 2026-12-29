@@ -25,6 +25,7 @@ from readSBA import ReadSBA  # noqa: E402
 
 
 def compute_mean_snr_curve(mode_dir: Path, wav_dir: Path, signal_ids, max_iter=32):
+    """Calcula a média de SNR (dB) por iteração do MP agregando todos os blocos dos sinais informados."""
     reader = ReadSBA()
     snr_per_iter = [[] for _ in range(max_iter)]
 
@@ -44,6 +45,7 @@ def compute_mean_snr_curve(mode_dir: Path, wav_dir: Path, signal_ids, max_iter=3
 
 
 def main():
+    """Lê os `.sba` de cada experimento disponível em `--saidas-root` e plota a comparação de SNR."""
     parser = argparse.ArgumentParser(description="Compara curvas de SNR médio (Fig. 51 e 52).")
     parser.add_argument("--saidas-root", default=str(ROOT / "saidas"))
     parser.add_argument("--wav-dir", default=str(ROOT / "dados" / "sinais_eda_cvx"))

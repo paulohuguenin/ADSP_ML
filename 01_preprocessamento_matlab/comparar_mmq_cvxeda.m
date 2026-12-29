@@ -1,6 +1,10 @@
 %% Comparação entre MMQ (Mínimos Quadrados) e cvxEDA (Capítulo 1 — Tabela 1, Fig. 9 e 10)
 % Avalia a estimativa da componente tônica via MMQ para blocos de 64, 128,
 % 256, 512 e 1024 amostras e compara graficamente com o algoritmo cvxEDA.
+%
+% Como executar (no MATLAB):
+%   1. Extraia os sinais brutos da PhysioNet em `../dados/physionet_bruto/`.
+%   2. Execute: `run('01_preprocessamento_matlab/comparar_mmq_cvxeda.m')`.
 
 clear; clc;
 

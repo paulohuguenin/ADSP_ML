@@ -1,4 +1,10 @@
-"""Leitura robusta dos arquivos de configuração `panel*.dat` do projeto ADSP."""
+"""Leitura dos arquivos de configuração `panel*.dat` do projeto ADSP.
+
+Arquivos suportados:
+  - `panelDecomp*.dat`      -> `FileDecomp` (tipo de MP, uso de RNA, nº de iterações, critérios de parada)
+  - `panelBlockRange*.dat`  -> `FileDecompBlockRange` (tamanho de bloco, salto, shift e faixa de blocos)
+  - `panelDictionary*.dat`  -> `FileDictionary` (tabela de átomos paramétricos dos subdicionários)
+"""
 
 import re
 import numpy as np
@@ -46,6 +52,7 @@ class FileDecomp:
         self.coefSeqBlock = 0.0
 
     def loadData(self, fileName):
+        """Carrega os 16 parâmetros de controle do Matching Pursuit a partir de `panelDecomp*.dat`."""
         self.fileName = fileName
         with open(self.fileName, "r", encoding="latin-1") as f:
             _ = f.readline()  # Header XXXXXXXXXXX
@@ -127,6 +134,7 @@ class FileDecompBlockRange:
         self.finalBlock = 9999
 
     def loadData(self, fileName):
+        """Carrega `blockShift` (opcional), `blockHop`, `blockSize`, `initBlock` e `finalBlock`."""
         self.fileName = fileName
         with open(self.fileName, "r", encoding="latin-1") as f:
             _ = f.readline()  # Header XXXXXXXXXXX
@@ -167,6 +175,7 @@ class FileDictionary:
         self.numDic = 0
 
     def loadData(self, fileName):
+        """Lê todas as entradas do dicionário até a sentinela `99999` (ou fim do arquivo)."""
         self.panelDic = []
         self.numDic = 0
         self.fileName = fileName

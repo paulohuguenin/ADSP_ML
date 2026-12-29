@@ -1,4 +1,11 @@
-"""Leitor de arquivos de Livro de Estruturas (`.sba`) gerados pelo Matching Pursuit."""
+"""Leitor de arquivos de Livro de Estruturas (`.sba`) gerados pelo Matching Pursuit.
+
+Uso programático:
+  from readSBA import ReadSBA
+  header, rcell, racell, dcell, acell, scell, ncell, ecell, sb = ReadSBA().readsba(
+      "edaCvxBate19.wav", "edaCvxBate19_b1-285.sba", dicSize=128
+  )
+"""
 
 import numpy as np
 import soundfile as sf
@@ -11,6 +18,19 @@ class ReadSBA:
     """Carrega cabeçalho, resíduos, átomos reconstruídos e tabela de parâmetros de um `.sba`."""
 
     def readsba(self, fileName_wav, fileName_sba, dicSize=None):
+        """Lê o `.wav` original e o `.sba` correspondente, reconstruindo resíduos e átomos por bloco.
+
+        Retorna:
+          - sbaHeader : metadados do cabeçalho (Fs, blockSize, blockHop, initBlock, finalBlock)
+          - rcell     : dict {bloco -> lista de vetores de resíduo antes de cada iteração}
+          - racell    : dict {bloco -> lista de átomos ponderados escolhidos}
+          - dcell     : dict {bloco -> lista de códigos dicType escolhidos}
+          - acell     : dict {bloco -> lista de taxas de aproximação (AppRatio)}
+          - scell     : dict {bloco -> lista de SNRs em dB por iteração}
+          - ncell     : dict {bloco -> flag da rede utilizada (chosenNet)}
+          - ecell     : dict auxiliar de energia (legado)
+          - structBook: matriz NumPy (N_atomos x 18) com todas as linhas do `.sba`
+        """
         origSignal, Fs = sf.read(str(fileName_wav))
         if origSignal.ndim > 1:
             origSignal = origSignal[:, 0]
@@ -20,6 +40,7 @@ class ReadSBA:
             nSignal = int(f.readline()[14:].strip())
             signalSize = int(f.readline()[14:].strip())
 
+            # Cabeçalho compatível com arquivos .sba do Python (com Block Shift) e do C++ (sem Block Shift)
             line = f.readline()
             if "Block Shift" in line:
                 blockShift = int(line[14:].strip())
@@ -169,6 +190,7 @@ class ReadSBA:
                             smtx.append(sb[16])
                             nmtx.append(sb[17] if len(sb) > 17 else 0.0)
 
+                        # Reconstrói o átomo unitário e atualiza o resíduo x para a próxima iteração
                         x = x - (normSignal * sb[1] * realAtom)
 
         structBook = np.vstack(struct_rows) if struct_rows else np.empty((0, 18))

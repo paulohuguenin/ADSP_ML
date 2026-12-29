@@ -63,6 +63,7 @@ def undersample_by_app_ratio(df: pd.DataFrame, classes):
 
 
 def create_mlp(neurons=100, n_in=64, n_out=3, dropout_rate=0.2, learn_rate=0.001):
+    """Cria a MLP de 1 camada oculta (ReLU + L2 + Dropout -> Softmax) com otimizador Adam (Seção 3.3.1)."""
     model = Sequential()
     model.add(
         Dense(
@@ -83,6 +84,7 @@ def create_mlp(neurons=100, n_in=64, n_out=3, dropout_rate=0.2, learn_rate=0.001
 
 
 def save_confusion_matrix(y_true, y_pred, class_names, out_path: Path, title: str):
+    """Gera e salva a matriz de confusão com contagens absolutas e percentuais (Figuras 46–49)."""
     cm = confusion_matrix(y_true, y_pred)
     pct = cm / np.sum(cm) * 100.0
     annot = np.array(
@@ -106,6 +108,7 @@ def save_confusion_matrix(y_true, y_pred, class_names, out_path: Path, title: st
 
 
 def main():
+    """Pipeline completo: leitura CSV -> undersampling -> padronização -> GroupKFold(6) -> treino final -> figuras."""
     parser = argparse.ArgumentParser(description="Treina o classificador RNA seletor de subdicionários.")
     parser.add_argument("--train-csv", required=True, help="CSV de treinamento (sinais 1..18)")
     parser.add_argument("--test-csv", required=True, help="CSV de teste (sinais 19..20)")
@@ -159,6 +162,7 @@ def main():
     X_test_raw = df_test.filter(regex="^resDeci_").to_numpy(dtype=float)
     y_test_idx = df_test["dicType"].map(cls_to_idx).to_numpy(dtype=int)
 
+    # Padronização Z-score (Eq. 98) ajustada apenas no treino para evitar vazamento de dados
     scaler = StandardScaler()
     X_train = scaler.fit_transform(X_train_raw)
     X_test = scaler.transform(X_test_raw)

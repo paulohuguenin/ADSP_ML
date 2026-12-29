@@ -36,6 +36,12 @@ SB_COLUMNS = [
 
 
 def load_signals_from_sba(sba_dir: Path, wav_dir: Path, signal_ids, dic_size=128):
+    """Lê arquivos `.sba` de uma lista de sinais e monta o DataFrame de resíduos decimados.
+
+    Para cada bloco de 128 amostras:
+      - Verifica se a SCR está centralizada (extremidades <= 50% do pico do bloco, Seção 3.2).
+      - Normaliza cada resíduo, aplica filtro de média móvel (k=5) e decima por 2 (64 amostras).
+    """
     rows_sb = []
     res_orig_list = []
     res_deci_filt_list = []
@@ -67,12 +73,14 @@ def load_signals_from_sba(sba_dir: Path, wav_dir: Path, signal_ids, dic_size=128
             blk_residues = rcell[blk_idx]
             if not blk_residues:
                 continue
+            # Critério de centralização de SCR (Seção 3.2): bordas da janela <= 50% do máximo do bloco
             first_res = np.asarray(blk_residues[0], dtype=float)
             max_val = np.max(first_res)
             centered = bool(
                 (first_res[0] <= 0.5 * max_val) and (first_res[-1] <= 0.5 * max_val)
             )
             for r in blk_residues:
+                # Normalização L2 -> filtro anti-aliasing (média móvel k=5) -> decimação M=2 -> normalização L2
                 r_arr = np.asarray(r, dtype=float)
                 r_norm = np.linalg.norm(r_arr)
                 r_unit = r_arr / r_norm if r_norm > 0 else r_arr
@@ -98,6 +106,7 @@ def load_signals_from_sba(sba_dir: Path, wav_dir: Path, signal_ids, dic_size=128
 
 
 def main():
+    """Executa a extração de treino (`eda1..18`) e teste (`eda19..20`) e salva os CSVs por percentil."""
     parser = argparse.ArgumentParser(description="Extrai datasets CSV a partir de arquivos .sba.")
     parser.add_argument("--sba-dir", required=True, help="Diretório contendo os arquivos .sba")
     parser.add_argument("--wav-dir", default=str(ROOT / "dados" / "sinais_eda_cvx"))
