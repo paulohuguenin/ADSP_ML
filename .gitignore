@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+adsp-py/
+.ipynb_checkpoints/
+
+# Saídas grandes geradas em tempo de execução
+*.sba
+*.sbb
+*.csv
+*.out
+*.mat
+resultados/
+saidas/
+
+# Compilação C++
+03_decomposicao_cpp/build/
+03_decomposicao_cpp/bin/
+*.o
+*.a
+*.exe
+
+# Sistema operacional / IDEs
+.DS_Store
+._*
+Thumbs.db
+*.asv
+.vscode/
